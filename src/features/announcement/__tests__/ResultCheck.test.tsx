@@ -122,7 +122,8 @@ describe('Cek Hasil OKB page', () => {
     expect(await screen.findByRole('heading', { name: 'Selamat, Ananda Diterima' })).toBeDefined();
     expect(screen.getByText('Reguler')).toBeDefined();
     expect(screen.getByText('Kelas 3')).toBeDefined();
-    expect(screen.getByText('7456012627300120')).toBeDefined();
+    expect(screen.getByText('7456 0126 2730 0120')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Langkah selanjutnya' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Salin Nomor VA' })).toBeDefined();
   });
 
