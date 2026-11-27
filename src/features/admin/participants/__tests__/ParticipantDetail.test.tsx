@@ -400,7 +400,7 @@ describe('ParticipantDetail', () => {
     const text = decodeURIComponent(screen.getByRole('link', { name: 'Hubungi ayah lewat WhatsApp Web' }).getAttribute('href')!);
     expect(text).toContain('sudah diumumkan');
     expect(text).toContain('https://spmb.example/hasil-okb');
-    expect(text).toContain('OB-2027-001');
+    expect(text).toContain('nama lengkap Ananda (sesuai Akta Kelahiran)');
   });
 
   it('offers returning an unannounced acceptance to Sudah OKB behind a confirmation', () => {

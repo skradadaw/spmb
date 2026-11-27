@@ -7,11 +7,11 @@ export function toWhatsAppNumber(phone: string | null | undefined) {
   return null;
 }
 
-/** Pesan setelah Pengumuman Hasil OKB: tautan Cek Hasil OKB dan Nomor Pendaftaran untuk login. */
-export function resultAnnouncementMessage(childName: string, nomorPendaftaran: string | null, resultCheckUrl: string) {
+/** Pesan setelah Pengumuman Hasil OKB: tautan Cek Hasil OKB, dibuka dengan nama lengkap dan tanggal lahir anak. */
+export function resultAnnouncementMessage(childName: string, resultCheckUrl: string) {
   return [
     `Assalamu'alaikum Bapak/Ibu, Hasil OKB ${childName} di SD Plus 3 Al-Muhajirin sudah diumumkan.`,
-    `Silakan cek di ${resultCheckUrl} dengan Nomor Pendaftaran ${nomorPendaftaran ?? '(lihat Bukti Pendaftaran)'} dan tanggal lahir Ananda.`,
+    `Silakan cek di ${resultCheckUrl} dengan nama lengkap Ananda (sesuai Akta Kelahiran) dan tanggal lahirnya.`,
   ].join('\n');
 }
 

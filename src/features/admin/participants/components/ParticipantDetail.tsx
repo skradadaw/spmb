@@ -50,7 +50,7 @@ export function ParticipantDetail({ participant, backHref = '/admin/pendaftar', 
   const greeting = `Assalamu'alaikum Bapak/Ibu, kami dari panitia SPMB ingin menghubungi terkait pendaftaran ${childName}${participant.registration.nomorPendaftaran ? ` (${participant.registration.nomorPendaftaran})` : ''}.`;
   // Setelah diumumkan, tombol WhatsApp membawa pesan siap kirim berisi tautan Cek Hasil OKB.
   const message = participant.diumumkanPada && siteOrigin
-    ? resultAnnouncementMessage(childName, participant.registration.nomorPendaftaran ?? null, `${siteOrigin}/hasil-okb`)
+    ? resultAnnouncementMessage(childName, `${siteOrigin}/hasil-okb`)
     : greeting;
   const fatherHref = whatsAppWebHref(participant.father.telepon, message);
   const motherHref = whatsAppWebHref(participant.mother.telepon, message);

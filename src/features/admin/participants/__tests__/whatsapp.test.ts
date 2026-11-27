@@ -9,11 +9,12 @@ describe('WhatsApp links', () => {
     expect(toWhatsAppNumber('81234567890')).toBe('6281234567890');
   });
 
-  it('writes a ready message pointing parents to Cek Hasil OKB with their Nomor Pendaftaran', () => {
-    const message = resultAnnouncementMessage('Siti Aminah', 'OB-2027-001', 'https://spmb.example/hasil-okb');
+  it('writes a ready message pointing parents to Cek Hasil OKB with the child full name and birth date', () => {
+    const message = resultAnnouncementMessage('Siti Aminah', 'https://spmb.example/hasil-okb');
     expect(message).toContain('Hasil OKB Siti Aminah di SD Plus 3 Al-Muhajirin sudah diumumkan.');
     expect(message).toContain('https://spmb.example/hasil-okb');
-    expect(message).toContain('Nomor Pendaftaran OB-2027-001 dan tanggal lahir Ananda');
+    expect(message).toContain('nama lengkap Ananda (sesuai Akta Kelahiran) dan tanggal lahirnya');
+    expect(message).not.toContain('Nomor Pendaftaran');
     expect(message.toLowerCase()).not.toContain('lulus');
   });
 

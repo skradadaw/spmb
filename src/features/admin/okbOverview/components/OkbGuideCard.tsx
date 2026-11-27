@@ -47,7 +47,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Pengumuman Hasil OKB',
-    body: 'Per Gelombang OKB atau per Pendaftar. Orang tua melihatnya dengan Nomor Pendaftaran dan tanggal lahir anak.',
+    body: 'Per Gelombang OKB atau per Pendaftar. Orang tua melihatnya dengan nama lengkap dan tanggal lahir anak.',
     link: { href: '/admin/okb/pengumuman', label: 'Buka Pengumuman' },
   },
 ];
