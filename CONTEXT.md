@@ -126,8 +126,12 @@ _Avoid_: batalkan jadwal, Dibatalkan (untuk kasus ini)
 Pencabutan catatan hadir seorang Pendaftar Sudah OKB, misalnya karena salah scan, sehingga ia kembali Terjadwal OKB dengan Jadwal OKB yang sama.
 
 **Pengumuman Hasil OKB** (*OKB Result Announcement*):
-Pembukaan Keputusan Penerimaan seorang Pendaftar oleh admin agar dapat dilihat orang tuanya; sebelum diumumkan, keputusan hanya terlihat oleh admin. Dilakukan per Gelombang OKB atau per Pendaftar. Orang tua melihatnya dengan memasukkan Nomor Pendaftaran dan tanggal lahir anak.
+Pembukaan Keputusan Penerimaan seorang Pendaftar oleh admin agar dapat dilihat orang tuanya; sebelum diumumkan, keputusan hanya terlihat oleh admin. Dilakukan per Gelombang OKB atau per Pendaftar. Orang tua melihatnya lewat Cek Hasil OKB.
 _Avoid_: pengumuman kelulusan
+
+**Cek Hasil OKB** (*Result Check*):
+Cara orang tua melihat perkembangan pendaftaran dan hasil OKB anaknya, dengan memasukkan nama lengkap dan tanggal lahir Pendaftar. Nama dicocokkan tanpa membedakan huruf besar/kecil, spasi berlebih, atau tanda baca, tetapi harus lengkap. Bila lebih dari satu Pendaftar cocok, semuanya ditampilkan. Nomor Pendaftaran tidak diminta.
+_Avoid_: login orang tua, cek kelulusan
 
 **Daftar Ulang** (*Re-registration*):
 Kewajiban orang tua Pendaftar Diterima setelah Pengumuman Hasil OKB: membayar biaya secara bertahap lewat Nomor VA dan menandatangani Surat Pernyataan. Dilakukan dan dicatat di luar sistem.
