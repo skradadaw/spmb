@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ResultCheckState, ResultView } from '../contracts';
+import type { ApplicantView, ResultCheckState, ResultView } from '../contracts';
 
 const action = vi.hoisted(() => vi.fn());
 vi.mock('../actions', () => ({ checkResultAction: action }));
@@ -9,22 +9,75 @@ import { ResultCheck } from '../components/ResultCheck';
 
 const applicant = { namaLengkap: 'SITI AMINAH', nomorPendaftaran: 'OB-2027-001' };
 
-async function submitAndShow(view: ResultView) {
-  action.mockImplementation(async (): Promise<ResultCheckState> => ({ view, nomorPendaftaran: 'OB-2027-001', tanggalLahir: '2020-03-12' }));
+const birthDateValue = () => (document.querySelector('input[name="tanggalLahir"]') as HTMLInputElement).value;
+
+/** Memilih 12 Maret 2020 lewat pemilih tanggal lahir: Tahun, Bulan, lalu Tanggal. */
+async function pickBirthDate() {
+  fireEvent.click(screen.getByLabelText('Tanggal lahir anak'));
+  fireEvent.click(await screen.findByRole('button', { name: '2020' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Maret' }));
+  fireEvent.click(screen.getByRole('button', { name: /Kamis, 12 Maret 2020/ }));
+}
+
+async function submitAndShow(shown: ResultView | ApplicantView) {
+  const view: ResultView = shown.kind === 'invalid' || shown.kind === 'not-found' || shown.kind === 'locked' || shown.kind === 'found' ? shown : { kind: 'found', results: [shown] };
+  action.mockImplementation(async (): Promise<ResultCheckState> => ({ view, namaLengkap: 'Siti Aminah', tanggalLahir: '2020-03-12' }));
   render(<ResultCheck />);
-  fireEvent.change(screen.getByLabelText('Nomor Pendaftaran'), { target: { value: 'OB-2027-001' } });
-  fireEvent.change(screen.getByLabelText('Tanggal lahir anak'), { target: { value: '2020-03-12' } });
+  fireEvent.change(screen.getByLabelText('Nama lengkap anak'), { target: { value: 'Siti Aminah' } });
+  await pickBirthDate();
   fireEvent.submit(screen.getByRole('button', { name: 'Cek Hasil' }).closest('form')!);
 }
 
 describe('Cek Hasil OKB page', () => {
   beforeEach(() => action.mockReset());
 
-  it('asks only for the Nomor Pendaftaran and the child\'s birth date', () => {
+  it('asks only for the child\'s full name and birth date', () => {
     render(<ResultCheck />);
-    expect(screen.getByLabelText('Nomor Pendaftaran').getAttribute('name')).toBe('nomorPendaftaran');
-    expect(screen.getByLabelText('Tanggal lahir anak').getAttribute('type')).toBe('date');
+    expect(screen.getByLabelText('Nama lengkap anak').getAttribute('name')).toBe('namaLengkap');
+    expect(screen.getByText('Tulis nama lengkap anak sesuai Akta Kelahiran.')).toBeDefined();
+    expect(screen.queryByLabelText('Nomor Pendaftaran')).toBeNull();
+    expect(screen.getByLabelText('Tanggal lahir anak').textContent).toContain('Pilih tanggal lahir');
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  });
+
+  it('picks the birth date by year, then month, then day, and shows it in Indonesian', async () => {
+    render(<ResultCheck />);
+    fireEvent.click(screen.getByLabelText('Tanggal lahir anak'));
+    expect(await screen.findByText('Pilih tahun lahir')).toBeDefined();
+    // Tahun ajaran 2027/2028: dari 2013 sampai 2023.
+    expect(screen.getByRole('button', { name: '2013' })).toBeDefined();
+    expect(screen.getByRole('button', { name: '2023' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: '2012' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '2024' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '2020' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Maret' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kamis, 12 Maret 2020/ }));
+    expect(screen.queryByText('Pilih tanggal lahir', { selector: 'p' })).toBeNull();
+    expect(screen.getByLabelText('Tanggal lahir anak').textContent).toContain('Kamis, 12 Maret 2020');
+    expect(birthDateValue()).toBe('2020-03-12');
+  });
+
+  it('goes back from the day to the month or the year without starting over', async () => {
+    render(<ResultCheck />);
+    fireEvent.click(screen.getByLabelText('Tanggal lahir anak'));
+    fireEvent.click(await screen.findByRole('button', { name: '2020' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Maret' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kembali ke pilihan bulan/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'April' }));
+    fireEvent.click(screen.getByRole('button', { name: /Kembali ke pilihan tahun/ }));
+    fireEvent.click(screen.getByRole('button', { name: '2019' }));
+    fireEvent.click(screen.getByRole('button', { name: 'April' }));
+    fireEvent.click(screen.getByRole('button', { name: /Selasa, 30 April 2019/ }));
+    expect(birthDateValue()).toBe('2019-04-30');
+  });
+
+  it('reopens on the chosen date so it is easy to correct', async () => {
+    render(<ResultCheck />);
+    await pickBirthDate();
+    fireEvent.click(screen.getByLabelText('Tanggal lahir anak'));
+    expect(await screen.findByText('Pilih tanggal lahir', { selector: 'p' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Jumat, 13 Maret 2020/ }));
+    expect(birthDateValue()).toBe('2020-03-13');
   });
 
   it('shows the Jadwal OKB in Indonesian with the Gelombang, and keeps what was typed', async () => {
@@ -33,10 +86,11 @@ describe('Cek Hasil OKB page', () => {
     expect(screen.getByText('Siti Aminah')).toBeDefined();
     expect(screen.getByText('Selasa, 12 Januari 2027')).toBeDefined();
     expect(screen.getByText('Gelombang 2')).toBeDefined();
-    expect((screen.getByLabelText('Nomor Pendaftaran') as HTMLInputElement).value).toBe('OB-2027-001');
+    expect((screen.getByLabelText('Nama lengkap anak') as HTMLInputElement).value).toBe('Siti Aminah');
+    expect(birthDateValue()).toBe('2020-03-12');
   });
 
-  it.each<[ResultView, string]>([
+  it.each<[ResultView | ApplicantView, string]>([
     [{ kind: 'stage', applicant, stage: 'Menunggu Verifikasi', jadwal: null }, 'Berkas sedang diverifikasi'],
     [{ kind: 'stage', applicant, stage: 'Terverifikasi', jadwal: null }, 'Berkas sudah terverifikasi'],
     [{ kind: 'stage', applicant, stage: 'Menunggu Pengumuman', jadwal: null }, 'Hasil OKB belum diumumkan'],
@@ -45,6 +99,22 @@ describe('Cek Hasil OKB page', () => {
   ])('shows %j as "%s"', async (view, title) => {
     await submitAndShow(view);
     expect(await screen.findByRole('heading', { name: title })).toBeDefined();
+  });
+
+  it('points to the Akta Kelahiran when nothing matches', async () => {
+    await submitAndShow({ kind: 'not-found' });
+    expect(await screen.findByText('Periksa kembali nama lengkap (sesuai Akta Kelahiran) dan tanggal lahir anak, lalu coba lagi.')).toBeDefined();
+  });
+
+  it('shows one card per matching Pendaftar, each with its Nomor Pendaftaran', async () => {
+    await submitAndShow({ kind: 'found', results: [
+      { kind: 'stage', applicant: { ...applicant, nomorPendaftaran: 'OB-2027-014' }, stage: 'Terverifikasi', jadwal: null },
+      { kind: 'cancelled', applicant },
+    ] });
+    expect(await screen.findByRole('heading', { name: 'Berkas sudah terverifikasi' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Pendaftaran dibatalkan' })).toBeDefined();
+    expect(screen.getByText('OB-2027-014')).toBeDefined();
+    expect(screen.getByText('OB-2027-001')).toBeDefined();
   });
 
   it('congratulates an announced Diterima with the class and a copyable Nomor VA', async () => {
@@ -56,7 +126,7 @@ describe('Cek Hasil OKB page', () => {
     expect(screen.getByRole('button', { name: 'Salin Nomor VA' })).toBeDefined();
   });
 
-  it('downloads the Surat Penerimaan by posting the checked Nomor Pendaftaran and birth date', async () => {
+  it('downloads the Surat Penerimaan by posting the checked name, birth date and card Nomor Pendaftaran', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['%PDF']), {
       status: 200, headers: { 'Content-Disposition': 'attachment; filename="Surat-Penerimaan-OB-2027-001-Siti-Aminah.pdf"' },
     }));
@@ -71,10 +141,21 @@ describe('Cek Hasil OKB page', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/hasil-okb/surat');
     expect(init.method).toBe('POST');
-    expect([...(init.body as FormData).entries()]).toEqual([['nomorPendaftaran', 'OB-2027-001'], ['tanggalLahir', '2020-03-12']]);
+    expect([...(init.body as FormData).entries()]).toEqual([['namaLengkap', 'Siti Aminah'], ['tanggalLahir', '2020-03-12'], ['nomorPendaftaran', 'OB-2027-001']]);
     expect((click.mock.instances[0] as unknown as HTMLAnchorElement).download).toBe('Surat-Penerimaan-OB-2027-001-Siti-Aminah.pdf');
     fetchMock.mockRestore();
     click.mockRestore();
+  });
+
+  it('downloads the letter of the card whose button was pressed', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: 'x' }, { status: 403 }));
+    const accepted = { kind: 'accepted', kelasPenempatan: 'Reguler', kelasTujuan: null, nomorVa: '7456012627300120' } as const;
+    await submitAndShow({ kind: 'found', results: [{ ...accepted, applicant: { ...applicant, nomorPendaftaran: 'OB-2027-014' } }, { ...accepted, applicant }] });
+    const buttons = await screen.findAllByRole('button', { name: 'Unduh Surat Penerimaan' });
+    fireEvent.click(buttons[1]);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect((fetchMock.mock.calls[0][1]!.body as FormData).get('nomorPendaftaran')).toBe('OB-2027-001');
+    fetchMock.mockRestore();
   });
 
   it('explains why the Surat Penerimaan cannot be downloaded', async () => {

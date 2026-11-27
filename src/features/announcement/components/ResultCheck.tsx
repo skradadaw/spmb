@@ -5,40 +5,46 @@ import Link from 'next/link';
 import { format, parse } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { ArrowLeft, CalendarDays, Check, CircleAlert, Clock3, Copy, Download, FileSearch, Hourglass, Info, Loader2, MessageCircle, PartyPopper, ShieldCheck, XCircle } from 'lucide-react';
+import { BirthDatePicker } from '@/components/ui/birth-date-picker';
 import { contactInfo, registrationInfo } from '@/features/home/data';
 import { actionClass } from '@/features/home/components/actionStyles';
 import { formatProperName } from '@/lib/properName';
 import { cn } from '@/lib/utils';
 import { checkResultAction } from '../actions';
-import type { ResultCheckApplicant, ResultCheckState, ResultView } from '../contracts';
+import type { ApplicantView, ResultCheckApplicant, ResultCheckState, ResultView } from '../contracts';
 import { RESULT_CHECK_WINDOW_SECONDS } from '../resultCheck';
 
-const initialState: ResultCheckState = { view: null, nomorPendaftaran: '', tanggalLahir: '' };
+// Siswa Baru sekitar 6 tahun hingga Pindahan kelas 6 sekitar 12 tahun, dihitung dari awal tahun ajaran.
+const ACADEMIC_YEAR_START = Number.parseInt(registrationInfo.academicYear, 10);
+const BIRTH_YEAR_FROM = ACADEMIC_YEAR_START - 14;
+const BIRTH_YEAR_TO = ACADEMIC_YEAR_START - 4;
+
+const initialState: ResultCheckState = { view: null, namaLengkap: '', tanggalLahir: '' };
 const FIELD = 'h-12 w-full rounded-xl border border-public-deep/15 bg-white px-4 text-base text-slate-900 shadow-xs outline-none transition-colors placeholder:text-slate-400 focus:border-public-green focus:ring-2 focus:ring-public-green/20';
 
-/** Halaman publik Cek Hasil OKB: orang tua cukup memasukkan Nomor Pendaftaran dan tanggal lahir anak. */
+/** Halaman publik Cek Hasil OKB: orang tua cukup memasukkan nama lengkap dan tanggal lahir anak. */
 export function ResultCheck() {
   const [state, formAction, pending] = useActionState(checkResultAction, initialState);
   return (
     <div className="mx-auto w-full max-w-xl space-y-5">
       <form action={formAction} className="space-y-4 rounded-3xl border border-public-deep/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="space-y-1.5">
-          <label htmlFor="nomor-pendaftaran" className="text-sm font-semibold text-slate-800">Nomor Pendaftaran</label>
+          <label htmlFor="nama-lengkap" className="text-sm font-semibold text-slate-800">Nama lengkap anak</label>
           <input
-            id="nomor-pendaftaran"
-            name="nomorPendaftaran"
-            defaultValue={state.nomorPendaftaran}
-            placeholder="OB-2027-001"
+            id="nama-lengkap"
+            name="namaLengkap"
+            defaultValue={state.namaLengkap}
+            aria-describedby="nama-lengkap-bantuan"
             autoComplete="off"
-            autoCapitalize="characters"
+            autoCapitalize="words"
             required
-            className={cn(FIELD, 'font-mono uppercase tracking-wide')}
+            className={FIELD}
           />
-          <p className="text-xs text-slate-500">Tertera di Bukti Pendaftaran yang diterima saat mendaftar.</p>
+          <p id="nama-lengkap-bantuan" className="text-xs text-slate-500">Tulis nama lengkap anak sesuai Akta Kelahiran.</p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="tanggal-lahir" className="text-sm font-semibold text-slate-800">Tanggal lahir anak</label>
-          <input id="tanggal-lahir" name="tanggalLahir" type="date" defaultValue={state.tanggalLahir} required className={FIELD} />
+          <BirthDatePicker id="tanggal-lahir" name="tanggalLahir" defaultValue={state.tanggalLahir} fromYear={BIRTH_YEAR_FROM} toYear={BIRTH_YEAR_TO} />
         </div>
         <button type="submit" disabled={pending} className={actionClass('primary', 'lg', 'w-full disabled:opacity-70')}>
           {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <FileSearch aria-hidden="true" />}
@@ -50,7 +56,7 @@ export function ResultCheck() {
         </p>
       </form>
 
-      {state.view && <div aria-live="polite"><ResultCard view={state.view} credentials={state} /></div>}
+      {state.view && <div aria-live="polite"><ResultCard view={state.view} namaLengkap={state.namaLengkap} tanggalLahir={state.tanggalLahir} /></div>}
 
       <Link href="/" className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-public-green hover:text-public-green-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-public-green">
         <ArrowLeft aria-hidden="true" className="size-4" />Kembali ke beranda
@@ -59,16 +65,30 @@ export function ResultCheck() {
   );
 }
 
-type Credentials = Pick<ResultCheckState, 'nomorPendaftaran' | 'tanggalLahir'>;
+/** Surat Penerimaan diminta untuk satu kartu: nama dan tanggal lahir yang diisi beserta Nomor Pendaftaran kartu itu. */
+type Credentials = { namaLengkap: string; tanggalLahir: string; nomorPendaftaran: string };
 
-function ResultCard({ view, credentials }: { view: ResultView; credentials: Credentials }) {
+function ResultCard({ view, namaLengkap, tanggalLahir }: { view: ResultView; namaLengkap: string; tanggalLahir: string }) {
   switch (view.kind) {
     case 'invalid':
       return <Notice tone="warning" icon={<CircleAlert />} title={view.message} />;
     case 'not-found':
-      return <Notice tone="warning" icon={<CircleAlert />} title="Data tidak ditemukan" body="Periksa kembali Nomor Pendaftaran dan tanggal lahir anak, lalu coba lagi." />;
+      return <Notice tone="warning" icon={<CircleAlert />} title="Data tidak ditemukan" body="Periksa kembali nama lengkap (sesuai Akta Kelahiran) dan tanggal lahir anak, lalu coba lagi." />;
     case 'locked':
       return <Notice tone="danger" icon={<Clock3 />} title="Terlalu banyak percobaan" body={`Demi keamanan, pengecekan dikunci sementara. Silakan coba lagi dalam ${RESULT_CHECK_WINDOW_SECONDS / 60} menit.`} />;
+    case 'found':
+      return (
+        <div className="space-y-4">
+          {view.results.map(result => (
+            <ApplicantCard key={result.applicant.nomorPendaftaran} view={result} credentials={{ namaLengkap, tanggalLahir, nomorPendaftaran: result.applicant.nomorPendaftaran }} />
+          ))}
+        </div>
+      );
+  }
+}
+
+function ApplicantCard({ view, credentials }: { view: ApplicantView; credentials: Credentials }) {
+  switch (view.kind) {
     case 'cancelled':
       return (
         <Notice tone="danger" icon={<XCircle />} title="Pendaftaran dibatalkan" applicant={view.applicant} body="Pendaftaran Ananda sudah dibatalkan. Silakan hubungi panitia untuk informasi lebih lanjut.">
@@ -88,7 +108,7 @@ function ResultCard({ view, credentials }: { view: ResultView; credentials: Cred
   }
 }
 
-function AcceptedCard({ view, credentials }: { view: Extract<ResultView, { kind: 'accepted' }>; credentials: Credentials }) {
+function AcceptedCard({ view, credentials }: { view: Extract<ApplicantView, { kind: 'accepted' }>; credentials: Credentials }) {
   return (
     <Notice tone="success" icon={<PartyPopper />} title="Selamat, Ananda Diterima" applicant={view.applicant} body={`Ananda diterima sebagai Peserta Didik Baru SD Plus 3 Al-Muhajirin tahun ajaran ${registrationInfo.academicYear}.`}>
       <dl className="mt-4 divide-y divide-public-deep/10 overflow-hidden rounded-2xl border border-public-deep/10 bg-white">
@@ -119,7 +139,7 @@ function AcceptedCard({ view, credentials }: { view: Extract<ResultView, { kind:
   );
 }
 
-/** Surat Penerimaan diminta lewat POST agar tanggal lahir tidak masuk ke URL; server memeriksanya ulang. */
+/** Surat Penerimaan diminta lewat POST agar nama dan tanggal lahir tidak masuk ke URL; server memeriksanya ulang. */
 function DownloadLetterButton({ credentials }: { credentials: Credentials }) {
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,8 +148,9 @@ function DownloadLetterButton({ credentials }: { credentials: Credentials }) {
     setError(null);
     try {
       const body = new FormData();
-      body.set('nomorPendaftaran', credentials.nomorPendaftaran);
+      body.set('namaLengkap', credentials.namaLengkap);
       body.set('tanggalLahir', credentials.tanggalLahir);
+      body.set('nomorPendaftaran', credentials.nomorPendaftaran);
       const response = await fetch('/hasil-okb/surat', { method: 'POST', body });
       if (!response.ok) {
         const message = await response.json().then((data: { error?: string }) => data.error).catch(() => null);
@@ -178,7 +199,7 @@ function CopyVaButton({ nomorVa }: { nomorVa: string }) {
   );
 }
 
-function StageCard({ view }: { view: Extract<ResultView, { kind: 'stage' }> }) {
+function StageCard({ view }: { view: Extract<ApplicantView, { kind: 'stage' }> }) {
   switch (view.stage) {
     case 'Menunggu Verifikasi':
       return <Notice tone="info" icon={<FileSearch />} title="Berkas sedang diverifikasi" applicant={view.applicant} body="Panitia sedang memeriksa Berkas Ananda. Jadwal OKB diberikan setelah semua Berkas terverifikasi." />;

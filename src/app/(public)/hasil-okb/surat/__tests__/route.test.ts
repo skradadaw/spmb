@@ -20,8 +20,9 @@ const letter = { namaLengkap: 'SITI AMINAH', nomorVa: '7456012627300120', asalSe
 
 function request() {
   const body = new FormData();
-  body.set('nomorPendaftaran', 'OB-2027-001');
+  body.set('namaLengkap', 'Siti Aminah');
   body.set('tanggalLahir', '2020-03-12');
+  body.set('nomorPendaftaran', 'OB-2027-001');
   return new Request('https://example.test/hasil-okb/surat', { method: 'POST', body });
 }
 
@@ -32,9 +33,9 @@ describe('parent Surat Penerimaan download', () => {
     mocks.generate.mockResolvedValue({ bytes: new Uint8Array([37, 80, 68, 70]), fileName: 'Surat-Penerimaan-OB-2027-001-Siti-Aminah.pdf' });
   });
 
-  it('rechecks the Nomor Pendaftaran and birth date from the POST body, per client', async () => {
+  it('rechecks the name, birth date and card Nomor Pendaftaran from the POST body, per client', async () => {
     const response = await POST(request());
-    expect(mocks.authorize).toHaveBeenCalledWith({ nomorPendaftaran: 'OB-2027-001', tanggalLahir: '2020-03-12' }, 'hash:cek-hasil:203.0.113.7', {});
+    expect(mocks.authorize).toHaveBeenCalledWith({ namaLengkap: 'Siti Aminah', tanggalLahir: '2020-03-12', nomorPendaftaran: 'OB-2027-001' }, 'hash:cek-hasil:203.0.113.7', {});
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('application/pdf');
     expect(response.headers.get('content-disposition')).toBe('attachment; filename="Surat-Penerimaan-OB-2027-001-Siti-Aminah.pdf"');

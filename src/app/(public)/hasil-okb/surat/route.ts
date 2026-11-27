@@ -13,8 +13,8 @@ function errorResponse(message: string, status: number) {
 }
 
 /**
- * Unduh Surat Penerimaan oleh orang tua. Nomor Pendaftaran dan tanggal lahir dikirim lewat POST
- * (bukan URL) dan diperiksa ulang setiap kali, sehingga surat berhenti tersedia begitu
+ * Unduh Surat Penerimaan oleh orang tua. Nama lengkap, tanggal lahir, dan Nomor Pendaftaran kartu
+ * dikirim lewat POST (bukan URL) dan diperiksa ulang setiap kali, sehingga surat berhenti tersedia begitu
  * pendaftaran Dibatalkan, keputusan berubah, atau pengumuman ditarik.
  */
 export async function POST(request: Request) {
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const supabase = getSupabaseAdmin();
     const source = getSourceAddress(await headers() as Headers) ?? 'unknown';
     const authorization = await authorizeAcceptanceLetter(
-      { nomorPendaftaran: String(form.get('nomorPendaftaran') ?? ''), tanggalLahir: String(form.get('tanggalLahir') ?? '') },
+      { namaLengkap: String(form.get('namaLengkap') ?? ''), tanggalLahir: String(form.get('tanggalLahir') ?? ''), nomorPendaftaran: String(form.get('nomorPendaftaran') ?? '') },
       hashRegistrationSource(`cek-hasil:${source}`),
       createResultCheckRepository(supabase),
     );

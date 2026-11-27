@@ -9,33 +9,36 @@ export const RESULT_CHECK_COLUMNS = 'nomor_pendaftaran,nama_lengkap,tempat_lahir
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null);
 const failure = () => new Error('Cek Hasil OKB tidak dapat diproses.');
 
+function recordOf(row: Record<string, unknown>): ApplicantResultRecord {
+  return {
+    nomorPendaftaran: String(row.nomor_pendaftaran),
+    namaLengkap: text(row.nama_lengkap),
+    tempatLahir: text(row.tempat_lahir),
+    asalSekolah: text(row.asal_sekolah),
+    tanggalLahir: text(row.tanggal_lahir),
+    status: text(row.status) ?? '',
+    jadwalTanggal: text(row.jadwal_okb_tanggal),
+    jadwalGelombang: row.jadwal_okb_gelombang,
+    diumumkanPada: text(row.diumumkan_pada),
+    kelasPenempatan: text(row.kelas_penempatan),
+    jenisPendaftaran: text(row.jenis_pendaftaran),
+    kelasTujuan: text(row.kelas_tujuan),
+    nomorVa: text(row.nomor_va),
+    nomorUrutSurat: Number.isInteger(row.nomor_urut_surat) ? row.nomor_urut_surat as number : null,
+  };
+}
+
 export function createResultCheckRepository(supabase: SupabaseClient): ResultCheckRepository {
   return {
-    async findByNomorPendaftaran(nomorPendaftaran): Promise<ApplicantResultRecord | null> {
+    async findByTanggalLahir(tanggalLahir): Promise<ApplicantResultRecord[]> {
+      // Nama tersimpan apa adanya, jadi pencocokan nama dilakukan di logika Cek Hasil OKB.
       const { data, error } = await supabase
         .from('pendaftar')
         .select(RESULT_CHECK_COLUMNS)
-        .eq('nomor_pendaftaran', nomorPendaftaran)
-        .maybeSingle();
+        .eq('tanggal_lahir', tanggalLahir)
+        .order('created_at', { ascending: false });
       if (error) throw failure();
-      if (!data) return null;
-      const row = data as Record<string, unknown>;
-      return {
-        nomorPendaftaran: String(row.nomor_pendaftaran),
-        namaLengkap: text(row.nama_lengkap),
-        tempatLahir: text(row.tempat_lahir),
-        asalSekolah: text(row.asal_sekolah),
-        tanggalLahir: text(row.tanggal_lahir),
-        status: text(row.status) ?? '',
-        jadwalTanggal: text(row.jadwal_okb_tanggal),
-        jadwalGelombang: row.jadwal_okb_gelombang,
-        diumumkanPada: text(row.diumumkan_pada),
-        kelasPenempatan: text(row.kelas_penempatan),
-        jenisPendaftaran: text(row.jenis_pendaftaran),
-        kelasTujuan: text(row.kelas_tujuan),
-        nomorVa: text(row.nomor_va),
-        nomorUrutSurat: Number.isInteger(row.nomor_urut_surat) ? row.nomor_urut_surat as number : null,
-      };
+      return ((data ?? []) as Record<string, unknown>[]).map(recordOf);
     },
     async isLocked(clientKey) {
       const { data, error } = await supabase.rpc('is_result_check_locked', {

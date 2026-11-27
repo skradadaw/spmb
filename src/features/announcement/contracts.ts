@@ -25,15 +25,20 @@ export type ResultCheckStage = 'Menunggu Verifikasi' | 'Terverifikasi' | 'Terjad
 
 export type ResultCheckApplicant = { namaLengkap: string; nomorPendaftaran: string };
 
-export type ResultView =
-  | { kind: 'invalid'; message: string }
-  /** Nomor tidak dikenal, tanggal lahir tidak cocok, atau belum mendaftar: sengaja tidak dibedakan. */
-  | { kind: 'not-found' }
-  | { kind: 'locked' }
+/** Hasil Cek Hasil OKB untuk satu Pendaftar yang cocok. */
+export type ApplicantView =
   | { kind: 'stage'; applicant: ResultCheckApplicant; stage: ResultCheckStage; jadwal: { tanggal: string; gelombang: string } | null }
   | { kind: 'cancelled'; applicant: ResultCheckApplicant }
   /** Kelas Tujuan hanya untuk Pindahan; Nomor VA bisa kosong bila keputusan dikoreksi setelah diumumkan. */
   | { kind: 'accepted'; applicant: ResultCheckApplicant; kelasPenempatan: string | null; kelasTujuan: string | null; nomorVa: string | null }
   | { kind: 'rejected'; applicant: ResultCheckApplicant };
 
-export type ResultCheckState = { view: ResultView | null; nomorPendaftaran: string; tanggalLahir: string };
+export type ResultView =
+  | { kind: 'invalid'; message: string }
+  /** Nama tidak dikenal, tanggal lahir tidak cocok, atau belum mendaftar: sengaja tidak dibedakan. */
+  | { kind: 'not-found' }
+  | { kind: 'locked' }
+  /** Semua Pendaftar yang cocok dengan nama lengkap dan tanggal lahir, pendaftaran terbaru lebih dulu. */
+  | { kind: 'found'; results: ApplicantView[] };
+
+export type ResultCheckState = { view: ResultView | null; namaLengkap: string; tanggalLahir: string };
