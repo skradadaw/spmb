@@ -25,8 +25,8 @@ export function DownloadNameTagZip({ selected, members }: { selected: NameTagSel
       const template = await loadNameTagTemplate();
       const files = [];
       // Satu per satu: setiap kartu memakai canvas ukuran penuh.
-      for (const { namaLengkap, ruangOkb, fileName } of cards) {
-        files.push({ fileName, png: await createNameTagPng({ namaLengkap, ruangOkb, template }) });
+      for (const { nomorPendaftaran, namaLengkap, ruangOkb, fileName } of cards) {
+        files.push({ fileName, png: await createNameTagPng({ namaLengkap, ruangOkb, nomorPendaftaran, template }) });
       }
       downloadBlob(await createNameTagZip(files), nameTagZipFileName(selected));
     } catch {

@@ -170,6 +170,7 @@ export function ParticipantDetail({ participant, backHref = '/admin/pendaftar', 
           <ParticipantStatusPanel
             participantId={participant.id}
             namaLengkap={participant.identity.namaLengkap ?? ''}
+            nomorPendaftaran={participant.registration.nomorPendaftaran ?? null}
             status={participant.status}
             previousStatus={participant.previousStatus}
             jadwalTanggal={participant.okb.jadwalTanggal ?? null}

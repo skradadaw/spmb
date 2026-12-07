@@ -98,12 +98,12 @@ function uniqueFileName(fileName: string, used: Set<string>) {
  * Cetak sekaligus: Pendaftar tanpa Ruang OKB tidak ikut dan hanya dihitung.
  * Akhiran nama kembar mengikuti urutan `members`, jadi stabil selama urutannya sama.
  */
-export function planNameTagZip(members: { namaLengkap: string; ruangOkb: string | null }[]) {
+export function planNameTagZip(members: { nomorPendaftaran: string | null; namaLengkap: string; ruangOkb: string | null }[]) {
   const used = new Set<string>();
-  const cards: { namaLengkap: string; ruangOkb: string; fileName: string }[] = [];
-  for (const { namaLengkap, ruangOkb: rawRuang } of members) {
+  const cards: { nomorPendaftaran: string | null; namaLengkap: string; ruangOkb: string; fileName: string }[] = [];
+  for (const { nomorPendaftaran, namaLengkap, ruangOkb: rawRuang } of members) {
     const ruangOkb = normalizeRuangOkb(rawRuang ?? '');
-    if (ruangOkb) cards.push({ namaLengkap, ruangOkb, fileName: uniqueFileName(nameTagFileName(ruangOkb, namaLengkap), used) });
+    if (ruangOkb) cards.push({ nomorPendaftaran, namaLengkap, ruangOkb, fileName: uniqueFileName(nameTagFileName(ruangOkb, namaLengkap), used) });
   }
   return { cards, withoutRuangCount: members.length - cards.length };
 }

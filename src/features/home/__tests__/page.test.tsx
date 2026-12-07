@@ -41,8 +41,8 @@ describe('Open Booking landing page', () => {
 
     const schedule = screen.getByRole('complementary', { name: 'Jadwal penting' });
     expect(within(schedule).getByText('Ringkasan Open Booking')).toBeDefined();
-    expect(within(schedule).getByText('1 Oktober – 17 November 2026')).toBeDefined();
-    expect(within(schedule).getByText('21 November 2026')).toBeDefined();
+    expect(within(schedule).getByText('17 November 2026 – 20 Januari 2027')).toBeDefined();
+    expect(within(schedule).getByText('23 Januari 2027')).toBeDefined();
     expect(within(schedule).getByText('Rp375.000')).toBeDefined();
     expect(
       within(schedule).getByText('Simpan bukti pembayaran untuk diunggah saat pendaftaran.'),

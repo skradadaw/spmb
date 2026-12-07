@@ -5,20 +5,20 @@ import { jakartaToday } from '@/features/admin/participants/server/participantsR
 import type { NameTagRow, NameTagSelection } from '../nameTagGroups';
 import type { RuangOkbExportRow } from '../ruangOkbExport';
 
-type Row = { id: string; nama_lengkap: string | null; ruang_okb: string | null; pilihan_kelas: string | null; jadwal_okb_tanggal: string; jadwal_okb_gelombang: number | null };
+type Row = { id: string; nomor_pendaftaran: string | null; nama_lengkap: string | null; ruang_okb: string | null; pilihan_kelas: string | null; jadwal_okb_tanggal: string; jadwal_okb_gelombang: number | null };
 
 /** Pendaftar Terjadwal OKB dengan tanggal hari ini atau setelahnya, sama seperti kartu Jadwal OKB terdekat. */
 export async function fetchNameTagRows(supabase: SupabaseClient): Promise<NameTagRow[]> {
   const { data, error } = await supabase
     .from('pendaftar')
-    .select('id,nama_lengkap,ruang_okb,pilihan_kelas,jadwal_okb_tanggal,jadwal_okb_gelombang')
+    .select('id,nomor_pendaftaran,nama_lengkap,ruang_okb,pilihan_kelas,jadwal_okb_tanggal,jadwal_okb_gelombang')
     .eq('status', 'Terjadwal OKB')
     .gte('jadwal_okb_tanggal', jakartaToday())
     .range(0, 4999);
   if (error || !data) throw new Error('Data Name Tag tidak dapat dimuat.');
   return (data as Row[]).flatMap(row => {
     const gelombang = parseOkbWave(row.jadwal_okb_gelombang);
-    return gelombang ? [{ id: row.id, namaLengkap: row.nama_lengkap ?? '', ruangOkb: row.ruang_okb?.trim() || null, pilihanKelas: row.pilihan_kelas?.trim() || null, tanggal: row.jadwal_okb_tanggal, gelombang }] : [];
+    return gelombang ? [{ id: row.id, nomorPendaftaran: row.nomor_pendaftaran?.trim() || null, namaLengkap: row.nama_lengkap ?? '', ruangOkb: row.ruang_okb?.trim() || null, pilihanKelas: row.pilihan_kelas?.trim() || null, tanggal: row.jadwal_okb_tanggal, gelombang }] : [];
   });
 }
 

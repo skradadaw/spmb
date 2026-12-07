@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NameTagSummaryPanel } from '../NameTagSummaryPanel';
 
-const member = (id: string, ruangOkb: string | null) => ({ id, namaLengkap: id, ruangOkb, pilihanKelas: null });
+const member = (id: string, ruangOkb: string | null) => ({ id, nomorPendaftaran: null, namaLengkap: id, ruangOkb, pilihanKelas: null });
 const progressText = () => screen.getByText(/\/ \d+ Pendaftar/).closest('p')?.textContent;
 const members = [member('a', 'Kelas 10'), member('b', null), member('c', 'Kelas 2'), member('d', 'Kelas 10')];
 

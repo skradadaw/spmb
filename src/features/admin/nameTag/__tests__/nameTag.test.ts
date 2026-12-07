@@ -116,15 +116,15 @@ describe('nameTagFileName', () => {
 });
 
 describe('planNameTagZip', () => {
-  const member = (namaLengkap: string, ruangOkb: string | null) => ({ id: namaLengkap, namaLengkap, ruangOkb });
+  const member = (namaLengkap: string, ruangOkb: string | null) => ({ id: namaLengkap, nomorPendaftaran: `NO-${namaLengkap}`, namaLengkap, ruangOkb });
   const fileNames = (members: ReturnType<typeof member>[]) => planNameTagZip(members).cards.map(card => card.fileName);
 
   it('takes only Pendaftar with a Ruang OKB, keeps their order, and counts the rest', () => {
     const plan = planNameTagZip([member('Aisyah', 'Ruang B'), member('Bilal', null), member('Citra', 'Ruang A'), member('Dina', ''), member('Eka', '   ')]);
 
     expect(plan.cards).toEqual([
-      { namaLengkap: 'Aisyah', ruangOkb: 'Ruang B', fileName: 'Ruang B - Aisyah.png' },
-      { namaLengkap: 'Citra', ruangOkb: 'Ruang A', fileName: 'Ruang A - Citra.png' },
+      { nomorPendaftaran: 'NO-Aisyah', namaLengkap: 'Aisyah', ruangOkb: 'Ruang B', fileName: 'Ruang B - Aisyah.png' },
+      { nomorPendaftaran: 'NO-Citra', namaLengkap: 'Citra', ruangOkb: 'Ruang A', fileName: 'Ruang A - Citra.png' },
     ]);
     expect(plan.withoutRuangCount).toBe(3);
   });

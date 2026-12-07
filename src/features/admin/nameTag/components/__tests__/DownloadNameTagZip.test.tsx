@@ -12,7 +12,7 @@ vi.mock('../../nameTagCard', () => card);
 const selected = { tanggal: '2026-11-20', gelombang: 2 as const };
 const template = { template: true };
 const pngOf = (text: string) => new Blob([text], { type: 'image/png' });
-const member = (id: string, namaLengkap: string, ruangOkb: string | null) => ({ id, namaLengkap, ruangOkb, pilihanKelas: null });
+const member = (id: string, namaLengkap: string, ruangOkb: string | null) => ({ id, nomorPendaftaran: `NO-${id}`, namaLengkap, ruangOkb, pilihanKelas: null });
 const button = () => screen.getByRole('button', { name: 'Unduh ZIP Name Tag' }) as HTMLButtonElement;
 
 describe('DownloadNameTagZip', () => {
@@ -70,15 +70,15 @@ describe('DownloadNameTagZip', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('draws every card with the full name, its Ruang OKB, and the template loaded once', async () => {
+  it('draws every card with the full name, its Ruang OKB, its Nomor Pendaftaran for the QR, and the template loaded once', async () => {
     render(<DownloadNameTagZip selected={selected} members={[member('a', 'Aisyah', 'Ruang A'), member('b', 'Citra', 'Ruang B')]} />);
     fireEvent.click(button());
 
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(card.loadNameTagTemplate).toHaveBeenCalledTimes(1);
     expect(card.createNameTagPng.mock.calls.map(([arg]) => arg)).toEqual([
-      { namaLengkap: 'Aisyah', ruangOkb: 'Ruang A', template },
-      { namaLengkap: 'Citra', ruangOkb: 'Ruang B', template },
+      { namaLengkap: 'Aisyah', ruangOkb: 'Ruang A', nomorPendaftaran: 'NO-a', template },
+      { namaLengkap: 'Citra', ruangOkb: 'Ruang B', nomorPendaftaran: 'NO-b', template },
     ]);
   });
 

@@ -43,6 +43,7 @@ type FormAction = (formData: FormData) => void;
 type Props = {
   participantId: string;
   namaLengkap: string;
+  nomorPendaftaran: string | null;
   status: string;
   previousStatus: string | null;
   jadwalTanggal: string | null;
@@ -70,7 +71,7 @@ function currentStep(status: string) {
   }
 }
 
-export function ParticipantStatusPanel({ participantId, namaLengkap, status, previousStatus, jadwalTanggal, jadwalGelombang, ruangOkb, ruangOkbRooms, pilihanKelas, kelasPenempatan, nomorVa, diumumkanPada }: Props) {
+export function ParticipantStatusPanel({ participantId, namaLengkap, nomorPendaftaran, status, previousStatus, jadwalTanggal, jadwalGelombang, ruangOkb, ruangOkbRooms, pilihanKelas, kelasPenempatan, nomorVa, diumumkanPada }: Props) {
   const [state, formAction, pending] = useActionState(updateParticipantStatusAction, initialState);
   const [rescheduling, setRescheduling] = useState(false);
   const [editingDecision, setEditingDecision] = useState(false);
@@ -121,7 +122,7 @@ export function ParticipantStatusPanel({ participantId, namaLengkap, status, pre
                 applicantId={participantId}
                 ruangOkb={ruangOkb}
                 rooms={ruangOkbRooms}
-                extraAction={<PrintNameTagButton status={status} namaLengkap={namaLengkap} ruangOkb={ruangOkb} />}
+                extraAction={<PrintNameTagButton status={status} namaLengkap={namaLengkap} ruangOkb={ruangOkb} nomorPendaftaran={nomorPendaftaran} />}
               />
             ) : ruangOkb && (
               <dl className="px-3 py-2">

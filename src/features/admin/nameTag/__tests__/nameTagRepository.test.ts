@@ -34,18 +34,18 @@ describe('fetchNameTagRows', () => {
     expect(filters).toContainEqual(['gte', 'jadwal_okb_tanggal', '2026-11-08']);
   });
 
-  it('maps the columns, including Pilihan Kelas, and treats a blank room as empty', async () => {
+  it('maps the columns, including Pilihan Kelas and Nomor Pendaftaran, and treats a blank room or number as empty', async () => {
     const { client } = clientReturning({
       data: [
-        { id: 'a', nama_lengkap: 'Aisyah', ruang_okb: 'Ruang A', pilihan_kelas: 'Tahfizh', jadwal_okb_tanggal: '2026-11-20', jadwal_okb_gelombang: 2 },
-        { id: 'b', nama_lengkap: 'Bilal', ruang_okb: '  ', pilihan_kelas: null, jadwal_okb_tanggal: '2026-11-20', jadwal_okb_gelombang: 1 },
+        { id: 'a', nomor_pendaftaran: 'SPMB-001', nama_lengkap: 'Aisyah', ruang_okb: 'Ruang A', pilihan_kelas: 'Tahfizh', jadwal_okb_tanggal: '2026-11-20', jadwal_okb_gelombang: 2 },
+        { id: 'b', nomor_pendaftaran: ' ', nama_lengkap: 'Bilal', ruang_okb: '  ', pilihan_kelas: null, jadwal_okb_tanggal: '2026-11-20', jadwal_okb_gelombang: 1 },
       ],
       error: null,
     });
 
     expect(await fetchNameTagRows(client)).toEqual([
-      { id: 'a', namaLengkap: 'Aisyah', ruangOkb: 'Ruang A', pilihanKelas: 'Tahfizh', tanggal: '2026-11-20', gelombang: 2 },
-      { id: 'b', namaLengkap: 'Bilal', ruangOkb: null, pilihanKelas: null, tanggal: '2026-11-20', gelombang: 1 },
+      { id: 'a', nomorPendaftaran: 'SPMB-001', namaLengkap: 'Aisyah', ruangOkb: 'Ruang A', pilihanKelas: 'Tahfizh', tanggal: '2026-11-20', gelombang: 2 },
+      { id: 'b', nomorPendaftaran: null, namaLengkap: 'Bilal', ruangOkb: null, pilihanKelas: null, tanggal: '2026-11-20', gelombang: 1 },
     ]);
   });
 

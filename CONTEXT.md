@@ -63,7 +63,7 @@ Dokumen PDF yang diterima orang tua saat pendaftaran berhasil, memuat Nomor Pend
 _Avoid_: kartu peserta, tiket
 
 **Name Tag** (*Name Tag*):
-Kartu berkalung yang dicetak admin sebelum hari OKB dan dikalungkan kepada Pendaftar saat datang OKB, memuat nama anak, Ruang OKB, dan tiga kotak yang ditempeli stiker bintang oleh panitia untuk menandai Tes OKB yang sudah diikuti. Tandanya hanya ada di kartu dan tidak dicatat di sistem. Judul yang tercetak di kartunya adalah "Kartu Peserta", tetapi di sistem dan teks lain tetap disebut Name Tag.
+Kartu berkalung yang dicetak admin sebelum hari OKB dan dikalungkan kepada Pendaftar saat datang OKB, memuat nama anak, Ruang OKB, QR berisi Nomor Pendaftaran (di tempat logo sekolah pada desain), dan tiga kotak yang ditempeli stiker bintang oleh panitia untuk menandai Tes OKB yang sudah diikuti. Tandanya hanya ada di kartu dan tidak dicatat di sistem. Judul yang tercetak di kartunya adalah "Kartu Peserta", tetapi di sistem dan teks lain tetap disebut Name Tag.
 _Avoid_: kartu peserta, ID card (selain sebagai judul cetak di kartu)
 
 **Jenis Pendaftaran** (*Registration Type*):
@@ -116,7 +116,7 @@ _Avoid_: Ditolak (untuk kasus ini)
 Penetapan Panitia bahwa seorang Pendaftar Diterima atau Ditolak, beserta Kelas Penempatannya, yang hanya diambil setelah Pendaftar mengikuti OKB.
 
 **Scan Kehadiran** (*Attendance Scan*):
-Pemindaian QR pada Bukti Pendaftaran oleh admin di hari OKB, yang langsung mencatat Pendaftar hadir (Terjadwal OKB → Sudah OKB). Hanya berlaku bagi Pendaftar Terjadwal OKB pada tanggal Jadwal OKB-nya; selain itu tidak ada yang dicatat dan admin menjadwalkan ulang bila perlu.
+Pemindaian QR pada Bukti Pendaftaran atau Name Tag oleh admin di hari OKB, yang langsung mencatat Pendaftar hadir (Terjadwal OKB → Sudah OKB). Hanya berlaku bagi Pendaftar Terjadwal OKB pada tanggal Jadwal OKB-nya; selain itu tidak ada yang dicatat dan admin menjadwalkan ulang bila perlu.
 
 **Hapus Jadwal OKB** (*Unschedule OKB*):
 Pencabutan Jadwal OKB seorang Pendaftar Terjadwal OKB oleh admin, sehingga ia kembali Terverifikasi tanpa tanggal maupun Gelombang OKB. Pendaftar tetap berproses dan kursinya tetap terpakai.

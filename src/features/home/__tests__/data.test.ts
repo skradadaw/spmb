@@ -6,7 +6,7 @@ describe('Open Booking landing data', () => {
     expect(registrationInfo).toMatchObject({
       academicYear: '2027/2028',
       wave: {
-        name: 'Gelombang 1',
+        name: 'Gelombang 2',
       },
       okb: {
         fee: 'Rp375.000',

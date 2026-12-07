@@ -4,11 +4,11 @@ import { REGISTRATION_CAPACITY } from '@/lib/registrationConfig';
 export const registrationInfo = {
   academicYear: '2027/2028',
   wave: {
-    name: 'Gelombang 1',
-    period: '1 Oktober – 17 November 2026',
+    name: 'Gelombang 2',
+    period: '17 November 2026 – 20 Januari 2027',
   },
   okb: {
-    date: '21 November 2026',
+    date: '23 Januari 2027',
     fee: 'Rp375.000',
     bank: 'Bank Muamalat',
     accountNumber: '1060017434',

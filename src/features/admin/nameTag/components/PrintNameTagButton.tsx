@@ -9,7 +9,7 @@ import { nameTagFileName, nameTagPrintState } from '../nameTag';
 import { createNameTagPng, loadNameTagTemplate } from '../nameTagCard';
 
 /** Cetak satuan untuk kartu yang rusak, hilang, atau terlewat; boleh diunduh ulang kapan saja. */
-export function PrintNameTagButton({ status, namaLengkap, ruangOkb }: { status: string; namaLengkap: string; ruangOkb: string | null }) {
+export function PrintNameTagButton({ status, namaLengkap, ruangOkb, nomorPendaftaran }: { status: string; namaLengkap: string; ruangOkb: string | null; nomorPendaftaran: string | null }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const state = nameTagPrintState(status, ruangOkb);
@@ -20,7 +20,7 @@ export function PrintNameTagButton({ status, namaLengkap, ruangOkb }: { status: 
     setBusy(true);
     setFailed(false);
     try {
-      const png = await createNameTagPng({ namaLengkap, ruangOkb, template: await loadNameTagTemplate() });
+      const png = await createNameTagPng({ namaLengkap, ruangOkb, nomorPendaftaran, template: await loadNameTagTemplate() });
       downloadBlob(png, nameTagFileName(ruangOkb, namaLengkap));
     } catch {
       setFailed(true);

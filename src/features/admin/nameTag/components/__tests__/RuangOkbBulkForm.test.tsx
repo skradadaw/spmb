@@ -7,9 +7,9 @@ vi.mock('../../actions/saveRuangOkbAction', () => ({ saveRuangOkbAction: mocks.s
 import { RuangOkbBulkForm } from '../RuangOkbBulkForm';
 
 const members = [
-  { id: 'id-ahmad', namaLengkap: 'AHMAD fauzi', ruangOkb: 'Ruang A', pilihanKelas: 'Tahfizh' },
-  { id: 'id-aisyah', namaLengkap: 'Aisyah Putri', ruangOkb: null, pilihanKelas: 'Bilingual' },
-  { id: 'id-bilal', namaLengkap: 'Bilal', ruangOkb: null, pilihanKelas: null },
+  { id: 'id-ahmad', nomorPendaftaran: null, namaLengkap: 'AHMAD fauzi', ruangOkb: 'Ruang A', pilihanKelas: 'Tahfizh' },
+  { id: 'id-aisyah', nomorPendaftaran: null, namaLengkap: 'Aisyah Putri', ruangOkb: null, pilihanKelas: 'Bilingual' },
+  { id: 'id-bilal', nomorPendaftaran: null, namaLengkap: 'Bilal', ruangOkb: null, pilihanKelas: null },
 ];
 const success = (updated: number) => ({ status: 'success', message: `Ruang OKB disimpan untuk ${updated} Pendaftar.`, updated });
 
