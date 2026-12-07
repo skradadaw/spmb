@@ -1,27 +1,39 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import jsQR from 'jsqr';
 import { Camera, CameraOff, CheckCircle2, RotateCcw, Undo2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { updateParticipantStatusAction } from '@/features/admin/participants/actions/updateParticipantStatusAction';
 import { allowsRuangOkb } from '@/features/admin/nameTag/nameTag';
 import { scanAttendanceAction, type ScanAttendanceResult } from '../actions/scanAttendanceAction';
+import { createQrFrameReader } from '../qrFrameReader';
+import { createScanSound, type ScanSound } from '../scanSound';
+import { SCAN_CONNECTION_MESSAGE } from '../scanMessages';
 
 const SCAN_INTERVAL_MS = 250;
 /** QR yang sama diabaikan selama jeda ini agar satu kartu tidak tercatat berulang. */
 const SAME_CODE_COOLDOWN_MS = 4000;
+
+const CONNECTION_FAILED: ScanAttendanceResult = {
+  outcome: 'rejected',
+  message: SCAN_CONNECTION_MESSAGE,
+  applicant: null,
+  retryable: true,
+};
 
 /** `undone` marks a scan whose attendance was cancelled afterwards (Batalkan Kehadiran). */
 type HistoryItem = ScanAttendanceResult & { code: string; at: string; undone?: boolean };
 
 export function AttendanceScanner() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const busyRef = useRef(false);
-  const lastCodeRef = useRef<{ code: string; at: number } | null>(null);
+  /** Codes waiting to be recorded, oldest first, and the one being recorded now. */
+  const queueRef = useRef<string[]>([]);
+  const recordingRef = useRef<string | null>(null);
+  /** When each card was last recorded: the camera ignores that QR for a while after, per card. */
+  const recordedAtRef = useRef(new Map<string, number>());
+  const soundRef = useRef<ScanSound | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [latest, setLatest] = useState<HistoryItem | null>(null);
@@ -31,20 +43,39 @@ export function AttendanceScanner() {
   /** The undo error belongs to the scan it was for, so a newer scan never shows it. */
   const [undoError, setUndoError] = useState<{ item: HistoryItem; message: string } | null>(null);
 
-  const submit = useCallback(async (code: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    try {
-      const result = await scanAttendanceAction(code);
+  /** Records queued codes one at a time, so a card scanned meanwhile is never dropped. */
+  const drainQueue = useCallback(async () => {
+    if (recordingRef.current !== null) return;
+    let code: string | undefined;
+    while ((code = queueRef.current.shift()) !== undefined) {
+      recordingRef.current = code;
+      let result: ScanAttendanceResult;
+      try {
+        result = await scanAttendanceAction(code);
+      } catch {
+        result = CONNECTION_FAILED;
+      }
+      // The cooldown starts once the card is actually recorded; a connection failure lifts it.
+      const recordedAt = recordedAtRef.current;
+      const now = Date.now();
+      for (const [recordedCode, at] of recordedAt) if (now - at >= SAME_CODE_COOLDOWN_MS) recordedAt.delete(recordedCode);
+      if (result.retryable) recordedAt.delete(code);
+      else recordedAt.set(code, now);
       const item = { ...result, code, at: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
       setUndoError(null);
       setLatest(item);
       setHistory((current) => [item, ...current].slice(0, 10));
+      soundRef.current?.play(result.outcome);
       if (result.outcome === 'present') navigator.vibrate?.(150);
-    } finally {
-      busyRef.current = false;
     }
+    recordingRef.current = null;
   }, []);
+
+  const submit = useCallback((code: string) => {
+    if (recordingRef.current === code || queueRef.current.includes(code)) return;
+    queueRef.current.push(code);
+    void drainQueue();
+  }, [drainQueue]);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -52,10 +83,17 @@ export function AttendanceScanner() {
     setCameraOn(false);
   }, []);
 
+  /** Sound needs a user gesture before it may play, so it is unlocked from the buttons. */
+  function unlockSound() {
+    soundRef.current ??= createScanSound();
+    soundRef.current.unlock();
+  }
+
   async function startCamera() {
+    unlockSound();
     setCameraError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -69,24 +107,20 @@ export function AttendanceScanner() {
 
   useEffect(() => {
     if (!cameraOn) return;
-    const timer = window.setInterval(() => {
+    const reader = createQrFrameReader();
+    const timer = window.setInterval(async () => {
       const video = videoRef.current;
-      const canvas = canvasRef.current;
-      if (!video || !canvas || video.readyState < video.HAVE_ENOUGH_DATA) return;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      if (!context) return;
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image = context.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })?.data.trim();
+      if (!video || video.readyState < video.HAVE_ENOUGH_DATA) return;
+      const code = await reader.read(video);
       if (!code) return;
-      const now = Date.now();
-      if (lastCodeRef.current?.code === code && now - lastCodeRef.current.at < SAME_CODE_COOLDOWN_MS) return;
-      lastCodeRef.current = { code, at: now };
-      void submit(code);
+      const recordedAt = recordedAtRef.current.get(code);
+      if (recordedAt !== undefined && Date.now() - recordedAt < SAME_CODE_COOLDOWN_MS) return;
+      submit(code);
     }, SCAN_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      reader.stop();
+    };
   }, [cameraOn, submit]);
 
   useEffect(() => stopCamera, [stopCamera]);
@@ -111,7 +145,7 @@ export function AttendanceScanner() {
       setLatest((current) => (current === target ? undone : current));
       setHistory((current) => current.map((item) => (item === target ? undone : item)));
       // The same card may be scanned again straight away.
-      lastCodeRef.current = null;
+      recordedAtRef.current.delete(target.code);
     } catch {
       setUndoError({ item: target, message: 'Kehadiran tidak dapat dibatalkan. Periksa koneksi lalu coba lagi.' });
     } finally {
@@ -121,8 +155,9 @@ export function AttendanceScanner() {
 
   function handleManual(event: FormEvent) {
     event.preventDefault();
+    unlockSound();
     if (!manual.trim()) return;
-    void submit(manual.trim());
+    submit(manual.trim());
     setManual('');
   }
 
@@ -134,7 +169,6 @@ export function AttendanceScanner() {
           {!cameraOn && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/80">Kamera belum aktif</div>}
           {cameraOn && <div aria-hidden="true" className="pointer-events-none absolute inset-[18%] rounded-2xl border-2 border-white/80" />}
         </div>
-        <canvas ref={canvasRef} className="hidden" />
         {cameraOn ? (
           <Button type="button" variant="outline" onClick={stopCamera} className="w-full gap-2"><CameraOff aria-hidden="true" className="size-4" />Matikan kamera</Button>
         ) : (

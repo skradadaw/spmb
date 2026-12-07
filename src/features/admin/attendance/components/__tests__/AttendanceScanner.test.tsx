@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ scan: vi.fn(), updateStatus: vi.fn() }));
+const mocks = vi.hoisted(() => ({ scan: vi.fn(), updateStatus: vi.fn(), camera: { code: null as string | null } }));
+vi.mock('../../qrFrameReader', () => ({ createQrFrameReader: () => ({ read: async () => mocks.camera.code, stop: () => {} }) }));
 vi.mock('../../actions/scanAttendanceAction', () => ({ scanAttendanceAction: mocks.scan }));
 vi.mock('@/features/admin/participants/actions/updateParticipantStatusAction', () => ({ updateParticipantStatusAction: mocks.updateStatus }));
 
@@ -14,9 +15,25 @@ function scanManually(nomor = 'OB-2027-001') {
   fireEvent.click(screen.getByRole('button', { name: 'Catat' }));
 }
 
+/** Turns the camera on with a fake stream; the QR it "sees" is `mocks.camera.code`. */
+async function startCamera() {
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [] })) } });
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(4);
+  fireEvent.click(screen.getByRole('button', { name: 'Mulai scan' }));
+  await screen.findByRole('button', { name: 'Matikan kamera' });
+}
+
 describe('AttendanceScanner', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.camera.code = null;
     mocks.scan.mockResolvedValue({ outcome: 'present', message: 'Hadir tercatat.', applicant });
   });
 
@@ -110,5 +127,126 @@ describe('AttendanceScanner', () => {
     scanManually();
     await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Hadir tercatat.')).toBeDefined();
+  });
+
+  it('records a card scanned while the previous scan is still being recorded, in order', async () => {
+    let finishFirst: (value: unknown) => void = () => {};
+    mocks.scan
+      .mockReturnValueOnce(new Promise(resolve => { finishFirst = resolve; }))
+      .mockResolvedValueOnce({ outcome: 'present', message: 'Hadir tercatat.', applicant: { ...applicant, id: 'other', nomorPendaftaran: 'OB-2027-002', namaLengkap: 'Budi Santoso' } });
+    render(<AttendanceScanner />);
+    scanManually('OB-2027-001');
+    scanManually('OB-2027-002');
+    expect(mocks.scan).toHaveBeenCalledTimes(1);
+
+    finishFirst({ outcome: 'present', message: 'Hadir tercatat.', applicant });
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(2));
+    expect(mocks.scan.mock.calls.map(([code]) => code)).toEqual(['OB-2027-001', 'OB-2027-002']);
+    expect(await screen.findByText('Budi Santoso')).toBeDefined();
+    expect(screen.getByText('Riwayat scan').parentElement?.textContent).toContain('Siti Aminah');
+  });
+
+  it('records a card held in front of the camera only once while it is being recorded', async () => {
+    let finish: (value: unknown) => void = () => {};
+    mocks.scan.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    render(<AttendanceScanner />);
+    await startCamera();
+    mocks.camera.code = 'OB-2027-001';
+
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(1));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    finish({ outcome: 'present', message: 'Hadir tercatat.', applicant });
+    await screen.findByText('Hadir tercatat.');
+    await new Promise(resolve => setTimeout(resolve, 600));
+    expect(mocks.scan).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts the same card again once 4 seconds have passed since it was recorded', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-07T01:00:00Z'));
+    render(<AttendanceScanner />);
+    await startCamera();
+    mocks.camera.code = 'OB-2027-001';
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(1));
+
+    vi.setSystemTime(new Date('2026-11-07T01:00:03Z'));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    expect(mocks.scan).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(new Date('2026-11-07T01:00:05Z'));
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(2));
+  });
+
+  it('lets a card that failed on a connection problem be scanned again straight away', async () => {
+    mocks.scan.mockResolvedValueOnce({ outcome: 'rejected', message: 'Kehadiran tidak dapat dicatat. Periksa koneksi lalu coba lagi.', applicant: null, retryable: true });
+    render(<AttendanceScanner />);
+    await startCamera();
+    mocks.camera.code = 'OB-2027-001';
+
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Hadir tercatat.')).toBeDefined();
+  });
+
+  it('shows a failed recording as rejected and carries on with the next card', async () => {
+    mocks.scan
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValueOnce({ outcome: 'present', message: 'Hadir tercatat.', applicant: { ...applicant, namaLengkap: 'Budi Santoso' } });
+    render(<AttendanceScanner />);
+    scanManually('OB-2027-001');
+    scanManually('OB-2027-002');
+
+    expect(await screen.findByText('Budi Santoso')).toBeDefined();
+    expect(screen.getByText('Riwayat scan').parentElement?.textContent).toContain('Ditolak');
+  });
+
+  it('beeps differently for a recorded and a rejected scan', async () => {
+    const tones: number[] = [];
+    class FakeAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn(async () => {});
+      createOscillator() {
+        const oscillator = { type: '', frequency: { value: 0 }, connect: () => oscillator, start: () => tones.push(oscillator.frequency.value), stop: () => {} };
+        return oscillator;
+      }
+      createGain() {
+        const gain = { gain: { value: 0, setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => gain };
+        return gain;
+      }
+    }
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    mocks.scan
+      .mockResolvedValueOnce({ outcome: 'present', message: 'Hadir tercatat.', applicant })
+      .mockResolvedValueOnce({ outcome: 'rejected', message: 'Sudah tercatat hadir OKB.', applicant });
+    render(<AttendanceScanner />);
+
+    scanManually('OB-2027-001');
+    await screen.findByText('Hadir tercatat.');
+    const recordedTones = tones.splice(0);
+    scanManually('OB-2027-001');
+    await screen.findByText('Sudah tercatat hadir OKB.');
+
+    expect(recordedTones.length).toBeGreaterThan(0);
+    expect(tones.length).toBeGreaterThan(0);
+    expect(tones).not.toEqual(recordedTones);
+  });
+
+  it('keeps ignoring a recorded card still in front of the camera after another card was recorded', async () => {
+    let finishSecond: (value: unknown) => void = () => {};
+    mocks.scan
+      .mockResolvedValueOnce({ outcome: 'present', message: 'Hadir tercatat.', applicant })
+      .mockReturnValueOnce(new Promise(resolve => { finishSecond = resolve; }));
+    render(<AttendanceScanner />);
+    await startCamera();
+    mocks.camera.code = 'OB-2027-001';
+    await waitFor(() => expect(mocks.scan).toHaveBeenCalledTimes(1));
+    await screen.findByText('Hadir tercatat.');
+
+    scanManually('OB-2027-002');
+    finishSecond({ outcome: 'present', message: 'Hadir tercatat.', applicant: { ...applicant, namaLengkap: 'Budi Santoso' } });
+    await screen.findByText('Budi Santoso');
+    await new Promise(resolve => setTimeout(resolve, 600));
+    expect(mocks.scan).toHaveBeenCalledTimes(2);
   });
 });
